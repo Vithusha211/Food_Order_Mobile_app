@@ -7,7 +7,7 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import { colors, typography, borderRadius, spacing } from '../theme';
+import { colors, typography, borderRadius, spacing } from '../../theme';
 
 interface ButtonProps {
   title: string;

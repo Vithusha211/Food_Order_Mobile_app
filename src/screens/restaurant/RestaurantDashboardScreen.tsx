@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../components/common/Card';
 import { ConnectionStatus } from '../../components/common/ConnectionStatus';
-import { useOrders } from '../../context';
+import { useAuth, useOrders } from '../../context';
 import { colors, typography, spacing } from '../../theme';
 
-const MOCK_RESTAURANT_ID = 'r1';
-
 export function RestaurantDashboardScreen() {
-  const { getOrdersByRestaurant } = useOrders();
-  const orders = getOrdersByRestaurant(MOCK_RESTAURANT_ID);
+  const { user } = useAuth();
+  const { getOrdersByRestaurant, refreshOrders } = useOrders();
+  const restaurantId = user?.restaurantId || '';
+  const orders = getOrdersByRestaurant(restaurantId);
+
+  useEffect(() => {
+    refreshOrders();
+  }, [refreshOrders]);
   const pending = orders.filter((o) => o.status === 'placed').length;
   const preparing = orders.filter((o) => o.status === 'preparing').length;
   const todayRevenue = orders.reduce((sum, o) => sum + o.total, 0);
@@ -26,7 +30,7 @@ export function RestaurantDashboardScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.greeting}>Burger Palace</Text>
+          <Text style={styles.greeting}>{user?.restaurantProfile?.companyName || 'My Restaurant'}</Text>
           <Text style={styles.subtitle}>Restaurant Dashboard</Text>
         </View>
         <ConnectionStatus />

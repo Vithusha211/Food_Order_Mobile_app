@@ -133,4 +133,13 @@ const styles = StyleSheet.create({
   btn: { width: '100%', marginBottom: spacing.sm },
   menuItem: {
     flexDirection: 'row',
-    alignItems: 'cente
+    alignItems: 'center',
+    width: '100%',
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: 12,
+    marginTop: spacing.sm,
+    gap: spacing.md,
+  },
+  menuText: { ...typography.body, color: colors.text, flex: 1 },
+});

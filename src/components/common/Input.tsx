@@ -23,7 +23,7 @@ export function Input({
       <View style={[styles.inputWrapper, error && styles.inputError]}>
         {leftIcon && <View style={styles.iconLeft}>{leftIcon}</View>}
         <TextInput
-          style={[styles.input, leftIcon && styles.inputWithLeft, style]}
+          style={[styles.input, leftIcon ? styles.inputWithLeft : undefined, style]}
           placeholderTextColor={colors.textSecondary}
           {...props}
         />

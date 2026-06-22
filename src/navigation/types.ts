@@ -6,6 +6,8 @@ export type AuthStackParamList = {
   RoleSelect: undefined;
   Login: undefined;
   Register: { role: UserRole };
+  RiderRegister: undefined;
+  RestaurantRegister: undefined;
   ForgotPassword: undefined;
 };
 

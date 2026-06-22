@@ -7,8 +7,8 @@ import React, {
   ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { User, UserRole } from '../types';
-import { MOCK_ADDRESSES } from '../data/mockData';
+import { User, UserRole, RiderProfile, RestaurantProfile } from '../types';
+import { apiService } from '../services/apiService';
 import { socketService } from '../services/socketService';
 
 interface AuthContextType {
@@ -21,6 +21,8 @@ interface AuthContextType {
     phone: string;
     password: string;
     role: UserRole;
+    riderProfile?: RiderProfile;
+    restaurantProfile?: RestaurantProfile;
   }) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<User>) => void;
@@ -31,44 +33,38 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const AUTH_STORAGE_KEY = '@foodexpress_auth';
 
-const createMockUser = (
-  email: string,
-  role: UserRole,
-  name?: string
-): User => ({
-  id: `user_${Date.now()}`,
-  name: name || email.split('@')[0],
-  email,
-  phone: '+1 555-0100',
-  role,
-  avatar: undefined,
-  addresses: role === 'customer' ? MOCK_ADDRESSES : undefined,
-});
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    AsyncStorage.getItem(AUTH_STORAGE_KEY).then((stored) => {
-      if (stored) {
-        const parsed = JSON.parse(stored) as User;
-        setUser(parsed);
-        socketService.connect(parsed.id, parsed.role);
+    async function restoreSession() {
+      try {
+        await apiService.init();
+        const stored = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
+        if (stored && apiService.getToken()) {
+          try {
+            const { user: me } = await apiService.getMe();
+            setUser(me);
+            socketService.connect(me.id, me.role);
+          } catch {
+            await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
+            await apiService.setToken(null);
+          }
+        }
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
-    });
+    }
+    restoreSession();
   }, []);
 
-  const login = useCallback(
-    async (email: string, _password: string, role: UserRole) => {
-      const mockUser = createMockUser(email, role);
-      setUser(mockUser);
-      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mockUser));
-      socketService.connect(mockUser.id, mockUser.role);
-    },
-    []
-  );
+  const login = useCallback(async (email: string, password: string, role: UserRole) => {
+    const { user: loggedIn } = await apiService.login(email, password, role);
+    setUser(loggedIn);
+    await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(loggedIn));
+    socketService.connect(loggedIn.id, loggedIn.role);
+  }, []);
 
   const register = useCallback(
     async (data: {
@@ -77,12 +73,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: string;
       password: string;
       role: UserRole;
+      riderProfile?: RiderProfile;
+      restaurantProfile?: RestaurantProfile;
     }) => {
-      const mockUser = createMockUser(data.email, data.role, data.name);
-      mockUser.phone = data.phone;
-      setUser(mockUser);
-      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mockUser));
-      socketService.connect(mockUser.id, mockUser.role);
+      const { user: registered } = await apiService.register(data);
+      setUser(registered);
+      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(registered));
+      socketService.connect(registered.id, registered.role);
     },
     []
   );
@@ -90,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     socketService.disconnect();
     setUser(null);
+    await apiService.setToken(null);
     await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
   }, []);
 
@@ -98,12 +96,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!prev) return prev;
       const updated = { ...prev, ...updates };
       AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updated));
+      apiService.updateProfile(updates).catch(() => {});
       return updated;
     });
   }, []);
 
-  const resetPassword = useCallback(async (_email: string) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+  const resetPassword = useCallback(async (email: string) => {
+    await apiService.forgotPassword(email);
   }, []);
 
   return (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/common/Button';
@@ -23,6 +23,7 @@ export function WelcomeScreen({ navigation }: Props) {
           title="Get Started"
           onPress={() => navigation.navigate('RoleSelect')}
           style={styles.btn}
+          textStyle={styles.btnText}
         />
         <Button
           title="I already have an account"
@@ -49,5 +50,6 @@ const styles = StyleSheet.create({
   },
   actions: { paddingBottom: spacing.xl, gap: spacing.sm },
   btn: { backgroundColor: colors.surface },
+  btnText: { color: colors.primary },
   loginText: { color: colors.textLight },
 });

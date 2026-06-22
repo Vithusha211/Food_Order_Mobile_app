@@ -1,6 +1,22 @@
-// Update this URL when the backend is running
-export const API_BASE_URL = 'http://localhost:3000/api';
-export const SOCKET_URL = 'http://localhost:3000';
+import Constants from 'expo-constants';
+
+function getDevServerHost(): string {
+  const hostUri =
+    Constants.expoConfig?.hostUri ??
+    (Constants as { manifest2?: { extra?: { expoClient?: { hostUri?: string } } } }).manifest2?.extra?.expoClient?.hostUri;
+
+  if (hostUri) {
+    return hostUri.split(':')[0];
+  }
+
+  return 'localhost';
+}
+
+const DEV_HOST = getDevServerHost();
+const BACKEND_PORT = 3000;
+
+export const API_BASE_URL = `http://${DEV_HOST}:${BACKEND_PORT}/api`;
+export const SOCKET_URL = `http://${DEV_HOST}:${BACKEND_PORT}`;
 
 export const SOCKET_EVENTS = {
   CONNECT: 'connect',

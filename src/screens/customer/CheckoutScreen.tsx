@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,8 +15,8 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { useAuth, useCart, useOrders } from '../../context';
-import { getRestaurantById } from '../../data/mockData';
-import { PaymentMethod, Address } from '../../types';
+import { apiService } from '../../services/apiService';
+import { PaymentMethod, Address, Restaurant } from '../../types';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 import { CustomerStackParamList, CustomerTabParamList } from '../../navigation/types';
 
@@ -41,8 +41,13 @@ export function CheckoutScreen({ navigation }: Props) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [scheduleOrder, setScheduleOrder] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
 
-  const restaurant = restaurantId ? getRestaurantById(restaurantId) : null;
+  useEffect(() => {
+    if (!restaurantId) return;
+    apiService.getRestaurant(restaurantId).then((res) => setRestaurant(res.restaurant)).catch(() => {});
+  }, [restaurantId]);
+
   const deliveryFee = restaurant?.deliveryFee || 0;
   const total = getTotal() + deliveryFee;
 
@@ -53,7 +58,7 @@ export function CheckoutScreen({ navigation }: Props) {
     }
     setLoading(true);
     try {
-      const order = placeOrder({
+      const order = await placeOrder({
         items,
         restaurantId,
         deliveryAddress: selectedAddress,
@@ -65,6 +70,8 @@ export function CheckoutScreen({ navigation }: Props) {
       });
       clearCart();
       navigation.replace('OrderTracking', { orderId: order.id });
+    } catch {
+      Alert.alert('Error', 'Failed to place order. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -25,6 +25,30 @@ export interface User {
   role: UserRole;
   avatar?: string;
   addresses?: Address[];
+  riderProfile?: RiderProfile;
+  restaurantProfile?: RestaurantProfile;
+  restaurantId?: string;
+  isOnline?: boolean;
+  rating?: number;
+  completedDeliveries?: number;
+}
+
+export interface RiderProfile {
+  bikeMake: string;
+  bikeModel: string;
+  bikePlateNumber: string;
+  bikeColor?: string;
+  licenseNumber: string;
+  licenseExpiry?: string;
+}
+
+export interface RestaurantProfile {
+  companyName: string;
+  businessRegistrationNumber: string;
+  companyAddress: string;
+  taxId?: string;
+  proofDocumentUri?: string;
+  proofDocumentName?: string;
 }
 
 export interface Address {

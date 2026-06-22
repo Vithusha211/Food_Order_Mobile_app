@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,14 +12,17 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
+import { apiService } from '../../services/apiService';
 import { getMenuByRestaurant } from '../../data/mockData';
 import { MenuItem } from '../../types';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 
-const RESTAURANT_ID = 'r1';
-
 export function MenuManagementScreen() {
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(getMenuByRestaurant(RESTAURANT_ID));
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+
+  useEffect(() => {
+    apiService.getMyMenu().then((res) => setMenuItems(res.menu)).catch(() => {});
+  }, []);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [name, setName] = useState('');

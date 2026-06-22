@@ -3,36 +3,20 @@ import { View, Text, StyleSheet, FlatList, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
+import { apiService } from '../../services/apiService';
 import { DeliveryRequest } from '../../types';
 import { SOCKET_EVENTS } from '../../constants/config';
 import { socketService } from '../../services/socketService';
 import { colors, typography, spacing } from '../../theme';
 
-const MOCK_REQUESTS: DeliveryRequest[] = [
-  {
-    id: 'dr1',
-    orderId: 'order_demo1',
-    restaurantName: 'Burger Palace',
-    customerAddress: '123 Main Street, Apt 4B',
-    distance: '2.3 km',
-    earnings: 8.5,
-    pickupAddress: '789 Food Street',
-    status: 'pending',
-  },
-  {
-    id: 'dr2',
-    orderId: 'order_demo2',
-    restaurantName: 'Dragon Wok',
-    customerAddress: '456 Business Ave',
-    distance: '3.1 km',
-    earnings: 10.0,
-    pickupAddress: '321 Asia Lane',
-    status: 'pending',
-  },
-];
+const MOCK_REQUESTS: DeliveryRequest[] = [];
 
 export function DeliveryRequestsScreen() {
   const [requests, setRequests] = useState<DeliveryRequest[]>(MOCK_REQUESTS);
+
+  useEffect(() => {
+    apiService.getDeliveryRequests().then((res) => setRequests(res.requests)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const unsubscribe = socketService.on(
@@ -44,11 +28,16 @@ export function DeliveryRequestsScreen() {
     return unsubscribe;
   }, []);
 
-  const handleAccept = (id: string) => {
-    setRequests((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: 'accepted' as const } : r))
-    );
-    Alert.alert('Accepted', 'Navigate to restaurant for pickup');
+  const handleAccept = async (id: string) => {
+    try {
+      await apiService.acceptDeliveryRequest(id);
+      setRequests((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status: 'accepted' as const } : r))
+      );
+      Alert.alert('Success', 'Delivery accepted! Navigate to restaurant for pickup.');
+    } catch {
+      Alert.alert('Error', 'Could not accept delivery');
+    }
   };
 
   const handleReject = (id: string) => {

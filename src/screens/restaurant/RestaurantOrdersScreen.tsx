@@ -3,12 +3,10 @@ import { View, Text, StyleSheet, FlatList, Alert } from 'react-native';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
-import { useOrders } from '../../context';
+import { useAuth, useOrders } from '../../context';
 import { ORDER_STATUS_LABELS } from '../../constants/orderStatus';
 import { OrderStatus } from '../../types';
 import { colors, typography, spacing } from '../../theme';
-
-const RESTAURANT_ID = 'r1';
 
 const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   placed: 'preparing',
@@ -17,8 +15,9 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 };
 
 export function RestaurantOrdersScreen() {
+  const { user } = useAuth();
   const { getOrdersByRestaurant, updateOrderStatus } = useOrders();
-  const orders = getOrdersByRestaurant(RESTAURANT_ID);
+  const orders = getOrdersByRestaurant(user?.restaurantId || '');
 
   const handleAccept = (orderId: string) => {
     updateOrderStatus(orderId, 'preparing');

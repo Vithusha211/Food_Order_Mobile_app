@@ -38,7 +38,15 @@ export function RoleSelectScreen({ navigation }: Props) {
         <TouchableOpacity
           key={item.role}
           style={styles.card}
-          onPress={() => navigation.navigate('Register', { role: item.role })}
+          onPress={() => {
+            if (item.role === 'rider') {
+              navigation.navigate('RiderRegister');
+            } else if (item.role === 'restaurant') {
+              navigation.navigate('RestaurantRegister');
+            } else {
+              navigation.navigate('Register', { role: item.role });
+            }
+          }}
           activeOpacity={0.8}
         >
           <View style={styles.iconWrap}>

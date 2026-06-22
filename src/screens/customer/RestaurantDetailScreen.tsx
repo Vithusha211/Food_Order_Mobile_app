@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -6,13 +6,16 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MenuItemCard } from '../../components/customer/MenuItemCard';
 import { Button } from '../../components/common/Button';
 import { useCart } from '../../context';
+import { apiService } from '../../services/apiService';
 import { getRestaurantById, getMenuByRestaurant } from '../../data/mockData';
+import { MenuItem, Restaurant } from '../../types';
 import { colors, typography, spacing } from '../../theme';
 import { CustomerStackParamList } from '../../navigation/types';
 
@@ -20,9 +23,37 @@ type Props = NativeStackScreenProps<CustomerStackParamList, 'RestaurantDetail'>;
 
 export function RestaurantDetailScreen({ navigation, route }: Props) {
   const { restaurantId } = route.params;
-  const restaurant = getRestaurantById(restaurantId);
-  const menuItems = getMenuByRestaurant(restaurantId);
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const { items, addItem, updateQuantity, getItemCount, getTotal } = useCart();
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [restRes, menuRes] = await Promise.all([
+          apiService.getRestaurant(restaurantId),
+          apiService.getRestaurantMenu(restaurantId),
+        ]);
+        setRestaurant(restRes.restaurant);
+        setMenuItems(menuRes.menu);
+      } catch {
+        setRestaurant(getRestaurantById(restaurantId) ?? null);
+        setMenuItems(getMenuByRestaurant(restaurantId));
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [restaurantId]);
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   if (!restaurant) {
     return (
@@ -48,34 +79,30 @@ export function RestaurantDetailScreen({ navigation, route }: Props) {
         <View style={styles.info}>
           <Text style={styles.name}>{restaurant.name}</Text>
           <Text style={styles.desc}>{restaurant.description}</Text>
-          <View style={styles.metaRow}>
-            <View style={styles.meta}>
-              <Ionicons name="star" size={16} color={colors.star} />
-              <Text style={styles.metaText}>{restaurant.rating} ({restaurant.reviewCount})</Text>
-            </View>
-            <View style={styles.meta}>
-              <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
-              <Text style={styles.metaText}>{restaurant.deliveryTime}</Text>
-            </View>
-            <View style={styles.meta}>
-              <Ionicons name="bicycle-outline" size={16} color={colors.textSecondary} />
-              <Text style={styles.metaText}>${restaurant.deliveryFee.toFixed(2)}</Text>
-            </View>
+          <View style={styles.meta}>
+            <Ionicons name="star" size={16} color={colors.star} />
+            <Text style={styles.metaText}>
+              {restaurant.rating} ({restaurant.reviewCount})
+            </Text>
+            <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
+            <Text style={styles.metaText}>{restaurant.deliveryTime}</Text>
+            <Ionicons name="bicycle-outline" size={16} color={colors.textSecondary} />
+            <Text style={styles.metaText}>${restaurant.deliveryFee.toFixed(2)}</Text>
           </View>
         </View>
 
         <Text style={styles.menuTitle}>Menu</Text>
-        {menuItems.map((item) => (
-          <View key={item.id} style={styles.menuItem}>
+        <View style={styles.menuList}>
+          {menuItems.map((item) => (
             <MenuItemCard
+              key={item.id}
               item={item}
               quantity={getQuantity(item.id)}
-              onAdd={() => addItem(item)}
+              onAdd={() => addItem(item, restaurant.id)}
               onRemove={() => updateQuantity(item.id, getQuantity(item.id) - 1)}
             />
-          </View>
-        ))}
-        <View style={{ height: 100 }} />
+          ))}
+        </View>
       </ScrollView>
 
       {cartCount > 0 && (
@@ -86,7 +113,7 @@ export function RestaurantDetailScreen({ navigation, route }: Props) {
           </View>
           <Button
             title="View Cart"
-            onPress={() => navigation.navigate('Cart')}
+            onPress={() => navigation.navigate('CustomerTabs', { screen: 'Cart' })}
             size="sm"
           />
         </View>
@@ -97,41 +124,50 @@ export function RestaurantDetailScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   error: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hero: { width: '100%', height: 220, backgroundColor: colors.border },
+  hero: { width: '100%', height: 220 },
   backBtn: {
     position: 'absolute',
-    top: spacing.lg,
+    top: spacing.md,
     left: spacing.md,
-    backgroundColor: colors.surface,
+    width: 40,
+    height: 40,
     borderRadius: 20,
-    padding: spacing.sm,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   info: { padding: spacing.lg },
-  name: { ...typography.h1, color: colors.text },
+  name: { ...typography.h2, color: colors.text },
   desc: { ...typography.body, color: colors.textSecondary, marginTop: spacing.xs },
-  metaRow: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.md },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { ...typography.bodySmall, color: colors.textSecondary },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  metaText: { ...typography.caption, color: colors.textSecondary, marginRight: spacing.sm },
   menuTitle: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.text,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.sm,
   },
-  menuItem: { paddingHorizontal: spacing.lg },
+  menuList: { paddingHorizontal: spacing.lg, paddingBottom: 100 },
   cartBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: colors.text,
     padding: spacing.md,
     paddingBottom: spacing.lg,
   },
-  cartCount: { ...typography.caption, color: 'rgba(255,255,255,0.7)' },
+  cartCount: { ...typography.caption, color: colors.textLight },
   cartTotal: { ...typography.h3, color: colors.textLight },
 });
